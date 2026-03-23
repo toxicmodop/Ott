@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StreamVault — OTT Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--g1:#00ff88;--g2:#00e676;--g3:#00c853;--g4:#1de9b6;--dark:#030f07;--dark2:#061209;--dark3:#0a1f10;--card:#0d2415;--card2:#102a1a;--border:rgba(0,255,136,0.12);--text:#e8f5e9;--muted:#6aab7a}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--dark);color:var(--text);font-family:'DM Sans',sans-serif;overflow-x:hidden;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,136,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,136,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.blob{position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;opacity:.13;animation:blobDrift 12s ease-in-out infinite alternate}
+.blob1{width:500px;height:500px;background:var(--g1);top:-150px;left:-150px}
+.blob2{width:400px;height:400px;background:var(--g4);bottom:100px;right:-100px;animation-delay:-5s}
+@keyframes blobDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(30px,20px) scale(1.05)}}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:16px 48px;background:rgba(3,15,7,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--g1),var(--g4));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo span{-webkit-text-fill-color:var(--text)}
+.nav-right{display:flex;align-items:center;gap:20px}
+.nav-links{display:flex;gap:28px}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--g1)}
+.cart-btn{position:relative;background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.25);color:var(--g1);padding:9px 18px;border-radius:8px;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:8px;transition:all .2s}
+.cart-btn:hover{background:rgba(0,255,136,0.18)}
+.cart-count{background:var(--g1);color:var(--dark);width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.cart-count.hidden{display:none}
+
+/* TICKER */
+.ticker-wrap{overflow:hidden;border-bottom:1px solid var(--border);padding:10px 0;background:rgba(0,255,136,0.02);position:relative;z-index:1}
+.ticker{display:flex;gap:48px;animation:ticker 22s linear infinite;width:max-content}
+.ticker-item{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);white-space:nowrap}
+.ticker-item span{color:var(--g1);font-weight:600}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* HERO */
+.hero{position:relative;z-index:1;text-align:center;padding:80px 24px 60px}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--border);background:rgba(0,255,136,0.05);padding:6px 16px;border-radius:100px;font-size:11px;color:var(--g1);letter-spacing:1px;text-transform:uppercase;margin-bottom:24px;animation:fadeUp .6s ease both}
+.hero-badge::before{content:'';width:6px;height:6px;background:var(--g1);border-radius:50%;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(38px,6vw,78px);font-weight:800;line-height:1.0;letter-spacing:-2px;animation:fadeUp .7s .1s ease both}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--g1) 0%,var(--g4) 50%,var(--g2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{margin-top:18px;font-size:17px;color:var(--muted);max-width:500px;margin-inline:auto;line-height:1.7;animation:fadeUp .7s .2s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+/* SECTION */
+section{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:56px 24px}
+.section-label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--g1);font-weight:600;margin-bottom:8px}
+.section-title{font-family:'Syne',sans-serif;font-size:clamp(24px,3.5vw,36px);font-weight:700;letter-spacing:-.5px}
+.section-header{margin-bottom:32px}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:0 48px;position:relative;z-index:1}
+
+/* GRID */
+.grid{display:grid;gap:18px}
+.grid-3{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.grid-2{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+
+/* PRODUCT CARD */
+.p-card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:transform .3s,border-color .3s,box-shadow .3s;position:relative}
+.p-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,255,136,0.04),transparent 60%);pointer-events:none}
+.p-card:hover{transform:translateY(-4px);border-color:rgba(0,255,136,0.28);box-shadow:0 20px 60px rgba(0,0,0,0.35),0 0 30px rgba(0,255,136,0.05)}
+.card-head{padding:22px 22px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.svc-icon{width:46px;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.icon-netflix{background:linear-gradient(135deg,#e50914,#b00710)}
+.icon-prime{background:linear-gradient(135deg,#00a8e1,#006da3)}
+.icon-yt{background:linear-gradient(135deg,#ff0000,#cc0000)}
+.icon-ai{background:linear-gradient(135deg,#a855f7,#7c3aed)}
+.svc-name{font-family:'Syne',sans-serif;font-size:17px;font-weight:700}
+.svc-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.svc-badge{margin-left:auto;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:3px 9px;border-radius:100px;background:rgba(0,255,136,0.1);color:var(--g1);border:1px solid rgba(0,255,136,0.2);white-space:nowrap}
+
+.plans{padding:14px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.plan-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--border);border-radius:9px;background:rgba(0,0,0,0.15);gap:10px;transition:all .2s}
+.plan-row:hover{border-color:rgba(0,255,136,0.3);background:rgba(0,255,136,0.04)}
+.plan-info{flex:1}
+.plan-dur{font-size:13px;font-weight:500}
+.plan-tag{font-size:10px;color:var(--muted);margin-top:2px}
+.plan-price-wrap{text-align:right;flex-shrink:0}
+.p-inr{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--g1)}
+.p-usd{font-size:10px;color:var(--muted);margin-top:1px}
+.add-btn{background:transparent;border:1px solid rgba(0,255,136,0.3);color:var(--g1);width:32px;height:32px;border-radius:7px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;font-weight:700;line-height:1}
+.add-btn:hover,.add-btn.added{background:var(--g1);color:var(--dark);border-color:var(--g1)}
+.coming-plan{opacity:.4;pointer-events:none}
+
+/* HOW IT WORKS */
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.step{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px 20px;transition:transform .2s}
+.step:hover{transform:translateY(-3px)}
+.step-num{font-family:'Syne',sans-serif;font-size:42px;font-weight:800;color:rgba(0,255,136,0.07);line-height:1;margin-bottom:10px}
+.step h3{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:5px}
+.step p{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* PAYMENT BOX */
+.pay-section-box{background:var(--card2);border:1px solid var(--border);border-radius:18px;padding:36px;position:relative;overflow:hidden}
+.pay-section-box::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:radial-gradient(circle,rgba(0,255,136,0.08),transparent 70%);border-radius:50%}
+.pay-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:24px}
+.pay-card{background:var(--dark3);border:1px solid var(--border);border-radius:11px;padding:18px;display:flex;align-items:center;gap:12px;transition:border-color .2s}
+.pay-card:hover{border-color:rgba(0,255,136,0.3)}
+.pay-icon{font-size:26px}
+.pay-name{font-family:'Syne',sans-serif;font-weight:700;font-size:14px}
+.pay-desc{font-size:10px;color:var(--muted);margin-top:2px}
+
+/* ADDR BOX */
+.addr-box{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:7px;padding:8px 10px;cursor:pointer;width:100%;transition:border-color .2s;margin-top:4px}
+.addr-box:hover{border-color:rgba(0,255,136,0.4)}
+.addr-text{font-size:11px;color:var(--g1);font-family:monospace;letter-spacing:.3px}
+.copy-btn{font-size:13px;flex-shrink:0}
+/* WALLET DETAIL IN MODAL */
+.wallet-detail{background:rgba(0,0,0,0.3);border:1px solid rgba(0,255,136,0.2);border-radius:10px;padding:14px 16px;margin-bottom:18px;display:none}
+.wallet-detail.show{display:block}
+.wd-label{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.wd-addr{font-family:monospace;font-size:12px;color:var(--g1);word-break:break-all;line-height:1.6;margin-bottom:10px;padding:8px;background:rgba(0,0,0,0.2);border-radius:6px}
+.wd-copy{background:transparent;border:1px solid rgba(0,255,136,0.3);color:var(--g1);padding:6px 14px;border-radius:6px;font-size:11px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:700;transition:all .2s;letter-spacing:.5px}
+.wd-copy:hover{background:rgba(0,255,136,0.1);border-color:var(--g1)}
+/* FOOTER */
+footer{position:relative;z-index:1;border-top:1px solid var(--border);padding:36px 48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+footer p{font-size:12px;color:var(--muted)}
+.footer-links{display:flex;gap:20px}
+.footer-links a{font-size:12px;color:var(--muted);text-decoration:none}
+.footer-links a:hover{color:var(--g1)}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* TOAST */
+.toast{position:fixed;bottom:90px;right:28px;z-index:999;background:var(--card2);border:1px solid rgba(0,255,136,0.35);border-radius:10px;padding:12px 18px;font-size:13px;color:var(--g1);font-weight:500;display:flex;align-items:center;gap:10px;transform:translateY(20px);opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* WA FLOAT */
+.wa-float{position:fixed;bottom:28px;right:28px;z-index:300;width:54px;height:54px;background:#25d366;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 20px rgba(37,211,102,0.4);text-decoration:none;transition:transform .2s,box-shadow .2s}
+.wa-float:hover{transform:scale(1.1);box-shadow:0 8px 30px rgba(37,211,102,0.5)}
+
+/* ===== CART DRAWER ===== */
+.cart-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:500;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(4px)}
+.cart-overlay.open{opacity:1;pointer-events:all}
+.cart-drawer{position:fixed;right:0;top:0;bottom:0;width:420px;max-width:100vw;background:var(--dark2);border-left:1px solid var(--border);z-index:501;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.cart-drawer.open{transform:translateX(0)}
+.cart-drawer-head{padding:24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.cart-drawer-head h2{font-family:'Syne',sans-serif;font-size:20px;font-weight:700}
+.icon-btn{background:transparent;border:1px solid var(--border);color:var(--muted);width:34px;height:34px;border-radius:8px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.icon-btn:hover{border-color:var(--g1);color:var(--g1)}
+.cart-items-list{flex:1;overflow-y:auto;padding:16px 24px;display:flex;flex-direction:column;gap:10px}
+.cart-items-list::-webkit-scrollbar{width:4px}
+.cart-items-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.cart-empty-msg{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);padding:40px;text-align:center}
+.cart-empty-msg .big{font-size:48px}
+.cart-empty-msg p{font-size:14px}
+.cart-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;align-items:center;gap:12px}
+.ci-icon{font-size:20px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;flex-shrink:0}
+.ci-info{flex:1}
+.ci-name{font-size:13px;font-weight:600}
+.ci-plan{font-size:11px;color:var(--muted);margin-top:2px}
+.ci-price{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--g1);white-space:nowrap}
+.ci-remove{background:transparent;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:4px;border-radius:4px;transition:color .2s}
+.ci-remove:hover{color:#ff5252}
+.cart-footer{border-top:1px solid var(--border);padding:20px 24px}
+.cart-total{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.cart-total span{font-family:'Syne',sans-serif;font-size:18px;font-weight:700}
+.cart-total .amount{color:var(--g1)}
+.checkout-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--g1),var(--g3));color:var(--dark);border:none;border-radius:10px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:opacity .2s}
+.checkout-btn:hover{opacity:.88}
+
+/* ===== CHECKOUT MODAL ===== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:600;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(6px)}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--dark2);border:1px solid var(--border);border-radius:20px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto;animation:modalIn .35s ease}
+.modal::-webkit-scrollbar{width:4px}
+.modal::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+@keyframes modalIn{from{transform:scale(.95) translateY(20px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.modal-head{padding:26px 26px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--dark2);z-index:10}
+.modal-head h2{font-family:'Syne',sans-serif;font-size:20px;font-weight:700}
+.modal-body{padding:22px 26px 28px}
+
+/* ORDER SUMMARY */
+.order-summary{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:22px}
+.order-summary h3{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.os-item{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(0,255,136,0.06)}
+.os-item:last-child{border-bottom:none}
+.os-name{color:var(--text)}
+.os-price{color:var(--g1);font-weight:600;font-family:'Syne',sans-serif}
+.os-total{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.os-total .label{font-family:'Syne',sans-serif;font-weight:700;font-size:14px}
+.os-total .big-price{color:var(--g1);font-family:'Syne',sans-serif;font-size:18px;font-weight:800}
+
+/* FORM */
+.form-group{margin-bottom:15px}
+.form-group label{display:block;font-size:11px;letter-spacing:.5px;color:var(--muted);margin-bottom:7px;font-weight:500;text-transform:uppercase}
+.form-group input,.form-group textarea{width:100%;background:var(--dark3);border:1px solid var(--border);color:var(--text);padding:12px 14px;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+.form-group input:focus,.form-group textarea:focus{border-color:rgba(0,255,136,0.4)}
+.form-group input::placeholder,.form-group textarea::placeholder{color:var(--muted);opacity:.6}
+.form-group textarea{resize:vertical;min-height:65px}
+
+/* PAYMENT CHOOSE */
+.pay-label{font-size:11px;letter-spacing:.5px;color:var(--muted);margin-bottom:10px;font-weight:500;text-transform:uppercase;display:block}
+.pay-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+.pay-method{background:var(--dark3);border:1px solid var(--border);border-radius:9px;padding:14px 8px;text-align:center;cursor:pointer;transition:all .2s;user-select:none}
+.pay-method:hover{border-color:rgba(0,255,136,0.3)}
+.pay-method.selected{border-color:var(--g1);background:rgba(0,255,136,0.08)}
+.pm-icon{font-size:22px;margin-bottom:6px}
+.pm-name{font-size:11px;font-weight:700;font-family:'Syne',sans-serif}
+.pm-sub{font-size:9px;color:var(--muted);margin-top:2px}
+
+/* SCREENSHOT UPLOAD */
+.ss-upload-box{border:2px dashed rgba(0,255,136,0.25);border-radius:12px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:18px;position:relative;background:rgba(0,255,136,0.02)}
+.ss-upload-box:hover{border-color:rgba(0,255,136,0.5);background:rgba(0,255,136,0.05)}
+.ss-upload-box.has-file{border-color:var(--g1);border-style:solid;background:rgba(0,255,136,0.06)}
+.ss-upload-box input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.ss-icon{font-size:28px;margin-bottom:8px}
+.ss-text{font-size:13px;color:var(--muted)}
+.ss-text strong{color:var(--g1)}
+.ss-preview{width:100%;max-height:160px;object-fit:contain;border-radius:8px;margin-top:10px;display:none}
+.ss-preview.show{display:block}
+.ss-filename{font-size:11px;color:var(--g1);margin-top:6px;display:none}
+.ss-filename.show{display:block}
+
+/* SUBMIT */
+.submit-btn{width:100%;padding:15px;background:linear-gradient(135deg,var(--g1),var(--g3));color:var(--dark);border:none;border-radius:10px;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;cursor:pointer;transition:opacity .2s;display:flex;align-items:center;justify-content:center;gap:10px}
+.submit-btn:hover{opacity:.88}
+.submit-btn:disabled{opacity:.4;cursor:not-allowed}
+.form-note{font-size:11px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.5}
+
+/* SUCCESS */
+.success-view{display:none;text-align:center;padding:40px 26px 32px}
+.success-view.show{display:block}
+.success-icon{font-size:52px;margin-bottom:16px;animation:popIn .5s ease}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.success-view h2{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;margin-bottom:10px}
+.success-view p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:22px;max-width:360px;margin-inline:auto}
+.contact-pills{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:24px}
+.contact-pill{display:flex;align-items:center;gap:8px;padding:11px 20px;border-radius:100px;font-size:13px;font-weight:600;text-decoration:none;transition:opacity .2s;font-family:'Syne',sans-serif}
+.contact-pill:hover{opacity:.85}
+.pill-wa{background:#25d366;color:#fff}
+.pill-tg{background:#2ca5e0;color:#fff}
+.pill-em{background:rgba(0,255,136,0.12);color:var(--g1);border:1px solid rgba(0,255,136,0.3)}
+.done-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:10px 28px;border-radius:8px;font-family:'Syne',sans-serif;font-weight:600;cursor:pointer;font-size:14px;transition:all .2s}
+.done-btn:hover{border-color:var(--g1);color:var(--g1)}
+
+@media(max-width:768px){
+  nav{padding:14px 18px}
+  .nav-links{display:none}
+  section{padding:36px 16px}
+  .cart-drawer{width:100vw}
+  footer{padding:24px 18px}
+  .divider{margin:0 18px}
+  .pay-section-box{padding:24px 18px}
+  .modal-head,.modal-body{padding:18px}
+}
+</style>
+</head>
+<body>
+
+<div class="blob blob1"></div>
+<div class="blob blob2"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ <span id="toast-msg"></span></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Stream<span>Vault</span></div>
+  <div class="nav-right">
+    <div class="nav-links">
+      <a href="#products">Products</a>
+      <a href="#how">How It Works</a>
+      <a href="#payment">Payment</a>
+    </div>
+    <button class="cart-btn" onclick="toggleCart()">
+      🛒 Cart
+      <div class="cart-count hidden" id="cart-count">0</div>
+    </button>
+  </div>
+</nav>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <div class="ticker-item">🎬 Netflix 4K UHD <span>from ₹129</span></div>
+    <div class="ticker-item">📦 Amazon Prime <span>₹169 / 6 months</span></div>
+    <div class="ticker-item">▶️ YouTube Premium <span>from ₹29</span></div>
+    <div class="ticker-item">🤖 AI Tools <span>ChatGPT · Claude · Cursor</span></div>
+    <div class="ticker-item">💳 UPI · BEP-20 · LTC <span>Accepted</span></div>
+    <div class="ticker-item">🎬 Netflix 4K UHD <span>from ₹129</span></div>
+    <div class="ticker-item">📦 Amazon Prime <span>₹169 / 6 months</span></div>
+    <div class="ticker-item">▶️ YouTube Premium <span>from ₹29</span></div>
+    <div class="ticker-item">🤖 AI Tools <span>ChatGPT · Claude · Cursor</span></div>
+    <div class="ticker-item">💳 UPI · BEP-20 · LTC <span>Accepted</span></div>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">✦ Premium Subscriptions at Best Price</div>
+  <h1>Stream More,<br><em>Pay Less.</em></h1>
+  <p>Netflix, Prime, YouTube & AI tools — add to cart, choose your payment, and we handle the rest.</p>
+</div>
+
+<div class="divider"></div>
+
+<!-- PRODUCTS -->
+<section id="products">
+  <div class="section-header reveal">
+    <div class="section-label">🎬 Streaming &amp; Tools</div>
+    <h2 class="section-title">All Products</h2>
+  </div>
+  <div class="grid grid-3" id="products-grid">
+
+    <!-- NETFLIX -->
+    <div class="p-card reveal">
+      <div class="card-head">
+        <div class="svc-icon icon-netflix">🎬</div>
+        <div><div class="svc-name">Netflix</div><div class="svc-sub">4K UHD · Premium</div></div>
+        <div class="svc-badge">4K UHD</div>
+      </div>
+      <div class="plans">
+        <div class="plan-row">
+          <div class="plan-info"><div class="plan-dur">1 Month</div><div class="plan-tag">4K · Ultra HD</div></div>
+          <div class="plan-price-wrap"><div class="p-inr">₹129</div><div class="p-usd">≈ $2</div></div>
+          <button class="add-btn" onclick="addToCart('Netflix','1 Month','₹129',129,'🎬','icon-netflix')">+</button>
+        </div>
+        <div class="plan-row">
+          <div class="plan-info"><div class="plan-dur">3 Months</div><div class="plan-tag">Save vs monthly</div></div>
+          <div class="plan-price-wrap"><div class="p-inr">₹339</div><div class="p-usd">≈ $5</div></div>
+          <button class="add-btn" onclick="addToCart('Netflix','3 Months','₹339',339,'🎬','icon-netflix')">+</button>
+        </div>
+        <div class="plan-row" style="border-color:rgba(0,255,136,0.2);background:rgba(0,255,136,0.03)">
+          <div class="plan-info"><div class="plan-dur">1 Year ⭐</div><div class="plan-tag">Best Value</div></div>
+          <div class="plan-price-wrap"><div class="p-inr">₹800</div><div class="p-usd">≈ $10</div></div>
+          <button class="add-btn" onclick="addToCart('Netflix','1 Year','₹800',800,'🎬','icon-netflix')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AMAZON PRIME -->
+    <div class="p-card reveal">
+      <div class="card-head">
+        <div class="svc-icon icon-prime">📦</div>
+        <div><div class="svc-name">Amazon Prime</div><div class="svc-sub">Video + Prime Benefits</div></div>
+        <div class="svc-badge">Prime</div>
+      </div>
+      <div class="plans">
+        <div class="plan-row">
+          <div class="plan-info"><div class="plan-dur">6 Months</div><div class="plan-tag">Full Prime Access</div></div>
+          <div class="plan-price-wrap"><div class="p-inr">₹169</div><div class="p-usd">≈ $2</div></div>
+          <button class="add-btn" onclick="addToCart('Amazon Prime','6 Months','₹169',169,'📦','icon-prime')">+</button>
+        </div>
+      </div>
+      <div style="padding:0 18px 18px;font-size:11px;color:var(--muted);text-align:center">More plans available — DM us for custom pricing</div>
+    </div>
+
+    <!-- AI TOOLS -->
+    <div class="p-card reveal">
+      <div class="card-head">
+        <div class="svc-icon icon-ai">🤖</div>
+        <div><div class="svc-name">AI Tools</div><div class="svc-sub">ChatGPT · Claude · Cursor</div></div>
+        <div class="svc-badge">Soon</div>
+      </div>
+      <div class="plans">
+        <div class="plan-row coming-plan"><div class="plan-info"><div class="plan-dur">ChatGPT Plus</div><div class="plan-tag">Coming soon</div></div><div class="plan-price-wrap"><div class="p-inr">TBA</div></div></div>
+        <div class="plan-row coming-plan"><div class="plan-info"><div class="plan-dur">Claude Pro</div><div class="plan-tag">Coming soon</div></div><div class="plan-price-wrap"><div class="p-inr">TBA</div></div></div>
+        <div class="plan-row coming-plan"><div class="plan-info"><div class="plan-dur">Cursor &amp; More</div><div class="plan-tag">Coming soon</div></div><div class="plan-price-wrap"><div class="p-inr">TBA</div></div></div>
+      </div>
+      <div style="padding:0 18px 18px;font-size:11px;color:var(--muted);text-align:center">DM us to get notified when available!</div>
+    </div>
+
+    <!-- YT INVITE -->
+    <div class="p-card reveal">
+      <div class="card-head">
+        <div class="svc-icon icon-yt">▶️</div>
+        <div><div class="svc-name">YouTube Premium</div><div class="svc-sub">Individual — Invite Plan</div></div>
+        <div class="svc-badge">Invite</div>
+      </div>
+      <div class="plans">
+        <div class="plan-row">
+          <div class="plan-info"><div class="plan-dur">1 Month</div><div class="plan-tag">Invite · Individual</div></div>
+          <div class="plan-price-wrap"><div class="p-inr">₹29</div><div class="p-usd">Invite</div></div>
+          <button class="add-btn" onclick="addToCart('YouTube Premium','1 Month (Invite)','₹29',29,'▶️','icon-yt')">+</button>
+        </div>
+        <div class="plan-row">
+          <div class="plan-info"><div class="plan-dur">6 Months</div><div class="plan-tag">Invite · Individual</div></div>
+          <div class="plan-price-wrap"><div class="p-inr">₹499</div><div class="p-usd">Invite</div></div>
+          <button class="add-btn" onclick="addToCart('YouTube Premium','6 Months (Invite)','₹499',499,'▶️','icon-yt')">+</button>
+        </div>
+        <div class="plan-row" style="border-color:rgba(0,255,136,0.2);background:rgba(0,255,136,0.03)">
+          <div class="plan-info"><div class="plan-dur">12 Months ⭐</div><div class="plan-tag">Best Deal · Invite</div></div>
+          <div class="plan-price-wrap"><div class="p-inr">₹699</div><div class="p-usd">Invite</div></div>
+          <button class="add-btn" onclick="addToCart('YouTube Premium','12 Months (Invite)','₹699',699,'▶️','icon-yt')">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- YT INDIVIDUAL -->
+    <div class="p-card reveal">
+      <div class="card-head">
+        <div class="svc-icon icon-yt">▶️</div>
+        <div><div class="svc-name">YouTube Premium</div><div class="svc-sub">Individual Plan</div></div>
+        <div class="svc-badge">Individual</div>
+      </div>
+      <div class="plans">
+        <div class="plan-row">
+          <div class="plan-info"><div class="plan-dur">3 Months</div><div class="plan-tag">Individual Plan</div></div>
+          <div class="plan-price-wrap"><div class="p-inr">₹129</div></div>
+          <button class="add-btn" onclick="addToCart('YouTube Premium','3 Months (Individual)','₹129',129,'▶️','icon-yt')">+</button>
+        </div>
+      </div>
+      <div style="padding:6px 18px 18px">
+        <div style="font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:5px;line-height:1.8">
+          <span>✓ Ad-free YouTube + YouTube Music</span>
+          <span>✓ Background play on mobile</span>
+          <span>✓ Offline downloads</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="section-header reveal">
+    <div class="section-label">⚡ Process</div>
+    <h2 class="section-title">How It Works</h2>
+  </div>
+  <div class="steps">
+    <div class="step reveal"><div class="step-num">01</div><h3>Add to Cart</h3><p>Browse & add any plans. Mix multiple services in one order.</p></div>
+    <div class="step reveal"><div class="step-num">02</div><h3>Checkout</h3><p>Fill in your name, email, phone & choose a payment method.</p></div>
+    <div class="step reveal"><div class="step-num">03</div><h3>Pay & Send</h3><p>Make payment and forward the screenshot to us on WhatsApp or Telegram.</p></div>
+    <div class="step reveal"><div class="step-num">04</div><h3>Get Access</h3><p>Credentials delivered to you within minutes of payment confirmation.</p></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PAYMENT -->
+<section id="payment">
+  <div class="pay-section-box reveal">
+    <div class="section-label">💳 Payment Methods</div>
+    <h2 class="section-title" style="margin-top:8px">Pay Your Way</h2>
+    <p style="color:var(--muted);margin-top:8px;font-size:13px">Manual payments — pay then send screenshot. We confirm and deliver access fast.</p>
+    <div class="pay-grid">
+      <div class="pay-card"><div class="pay-icon">📲</div><div><div class="pay-name">UPI</div><div class="pay-desc">PhonePe · GPay · Paytm · Any UPI</div><div style="font-size:10px;color:var(--g1);margin-top:4px">Address shared on order</div></div></div>
+      <div class="pay-card" style="flex-direction:column;align-items:flex-start;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><div class="pay-icon">🟡</div><div><div class="pay-name">BEP-20 (USDT)</div><div class="pay-desc">BSC Network</div></div></div>
+        <div class="addr-box" onclick="copyAddr('0x7523299f4a938c4a9572b72c52867c4519515fde','bep-copy')"><span class="addr-text">0x7523...5fde</span><span class="copy-btn" id="bep-copy">📋</span></div>
+      </div>
+      <div class="pay-card" style="flex-direction:column;align-items:flex-start;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><div class="pay-icon">🪙</div><div><div class="pay-name">Litecoin (LTC)</div><div class="pay-desc">Fast global crypto</div></div></div>
+        <div class="addr-box" onclick="copyAddr('LUpJj414cB3PVtYHN92Sbyy8eEPkDaojm6','ltc-copy')"><span class="addr-text">LUpJj4...ojm6</span><span class="copy-btn" id="ltc-copy">📋</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div>
+    <div class="logo" style="font-size:19px;margin-bottom:5px">Stream<span>Vault</span></div>
+    <p>Premium subscriptions at the best price.</p>
+  </div>
+  <div class="footer-links">
+    <a href="#products">Products</a>
+    <a href="#how">How It Works</a>
+    <a href="#payment">Payment</a>
+  </div>
+  <p>© 2025 StreamVault. All rights reserved.</p>
+</footer>
+
+<!-- WA FLOAT -->
+<a href="https://wa.me/+639127263121?text=Hi!%20I%20need%20help%20with%20an%20order." class="wa-float" target="_blank">💬</a>
+
+<!-- ===== CART DRAWER ===== -->
+<div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-drawer-head">
+    <h2>🛒 Your Cart</h2>
+    <button class="icon-btn" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items-list" id="cart-items-list">
+    <div class="cart-empty-msg" id="cart-empty-msg">
+      <div class="big">🛒</div>
+      <p>Your cart is empty.<br>Add some subscriptions above!</p>
+    </div>
+  </div>
+  <div class="cart-footer" id="cart-footer" style="display:none">
+    <div class="cart-total">
+      <span>Total</span>
+      <span class="amount" id="cart-total-amt">₹0</span>
+    </div>
+    <button class="checkout-btn" onclick="openCheckout()">Proceed to Checkout →</button>
+  </div>
+</div>
+
+<!-- ===== CHECKOUT MODAL ===== -->
+<div class="modal-overlay" id="checkout-modal">
+  <div class="modal" id="modal-box">
+
+    <!-- FORM VIEW -->
+    <div id="form-view">
+      <div class="modal-head">
+        <h2>Checkout</h2>
+        <button class="icon-btn" onclick="closeCheckout()">✕</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- ORDER SUMMARY -->
+        <div class="order-summary">
+          <h3>Order Summary</h3>
+          <div id="modal-items-list"></div>
+          <div class="os-total">
+            <span class="label">Total</span>
+            <span class="big-price" id="modal-total-amt">₹0</span>
+          </div>
+        </div>
+
+        <!-- FIELDS -->
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="f-name" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label>Email Address *</label>
+          <input type="email" id="f-email" placeholder="you@email.com">
+        </div>
+        <div class="form-group">
+          <label>WhatsApp / Phone *</label>
+          <input type="tel" id="f-phone" placeholder="+63 912 xxx xxxx">
+        </div>
+        <div class="form-group">
+          <label>Telegram Handle (optional)</label>
+          <input type="text" id="f-tg" placeholder="@yourusername">
+        </div>
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          <textarea id="f-notes" placeholder="Any special instructions..."></textarea>
+        </div>
+
+        <!-- PAYMENT METHOD -->
+        <span class="pay-label">Payment Method *</span>
+        <div class="pay-methods" id="pay-methods">
+          <div class="pay-method" onclick="selectPay(this,'UPI')">
+            <div class="pm-icon">📲</div><div class="pm-name">UPI</div><div class="pm-sub">INR</div>
+          </div>
+          <div class="pay-method" onclick="selectPay(this,'BEP-20 USDT')">
+            <div class="pm-icon">🟡</div><div class="pm-name">BEP-20</div><div class="pm-sub">USDT</div>
+          </div>
+          <div class="pay-method" onclick="selectPay(this,'Litecoin LTC')">
+            <div class="pm-icon">🪙</div><div class="pm-name">LTC</div><div class="pm-sub">Crypto</div>
+          </div>
+        </div>
+
+        <!-- WALLET ADDRESS (shown when crypto selected) -->
+        <div class="wallet-detail" id="wallet-detail">
+          <div class="wd-label" id="wd-label">🟡 BEP-20 Wallet Address</div>
+          <div class="wd-addr" id="wd-addr"></div>
+          <button class="wd-copy" onclick="copyWallet()">📋 Copy Address</button>
+        </div>
+
+        <!-- SCREENSHOT UPLOAD -->
+        <div style="margin-bottom:6px">
+          <span class="pay-label">📸 Payment Screenshot *</span>
+          <div class="ss-upload-box" id="ss-upload-box" onclick="document.getElementById('ss-file').click()">
+            <input type="file" id="ss-file" accept="image/*" onchange="handleSSUpload(event)" style="display:none">
+            <div class="ss-icon">📷</div>
+            <div class="ss-text">Click to upload <strong>payment screenshot</strong><br><span style="font-size:11px">JPG, PNG — max 5MB</span></div>
+            <img class="ss-preview" id="ss-preview" src="" alt="Payment SS">
+            <div class="ss-filename" id="ss-filename"></div>
+          </div>
+        </div>
+
+        <button class="submit-btn" id="submit-btn" onclick="submitOrder()">
+          <span id="submit-label">Place Order</span><span>→</span>
+        </button>
+        <p class="form-note">After placing your order, please make the payment and send the screenshot to our WhatsApp or Telegram to get your access.</p>
+      </div>
+    </div>
+
+    <!-- SUCCESS VIEW -->
+    <div class="success-view" id="success-view">
+      <div class="success-icon">🎉</div>
+      <h2>Order Received!</h2>
+      <p id="success-msg">Your order has been sent to us. Now complete your payment and drop the screenshot on any of the contacts below:</p>
+      <div class="contact-pills">
+        <a href="https://wa.me/+639127263121" target="_blank" class="contact-pill pill-wa">💬 WhatsApp</a>
+        <a href="https://t.me/xenems_zod" target="_blank" class="contact-pill pill-tg">✈️ @xenems_zod</a>
+        <a href="#" class="contact-pill pill-em" id="email-pill">✉️ Email Us</a>
+      </div>
+      <button class="done-btn" onclick="closeDone()">Done ✓</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ===== SCREENSHOT UPLOAD =====
+let screenshotBase64 = '';
+
+function handleSSUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast('File too large! Max 5MB'); return; }
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    screenshotBase64 = ev.target.result;
+    const preview = document.getElementById('ss-preview');
+    const fname   = document.getElementById('ss-filename');
+    const box     = document.getElementById('ss-upload-box');
+    preview.src = screenshotBase64;
+    preview.classList.add('show');
+    fname.textContent = '✓ ' + file.name;
+    fname.classList.add('show');
+    box.classList.add('has-file');
+    box.querySelector('.ss-icon').textContent = '✅';
+    box.querySelector('.ss-text').innerHTML = '<strong>Screenshot uploaded!</strong><br><span style="font-size:11px;color:var(--muted)">Click to change</span>';
+  };
+  reader.readAsDataURL(file);
+}
+
+// ===== STATE =====
+let cart = [];
+let selectedPay = '';
+
+// ===== ADD TO CART =====
+function addToCart(service, plan, price, amount, icon, iconClass) {
+  const id = service + '|' + plan;
+  if (cart.find(i => i.id === id)) { showToast('Already in cart!'); return; }
+  cart.push({ id, service, plan, price, amount, icon, iconClass });
+  renderCart();
+  showToast(service + ' — ' + plan + ' added!');
+}
+
+// ===== RENDER CART =====
+function renderCart() {
+  const list = document.getElementById('cart-items-list');
+  const empty = document.getElementById('cart-empty-msg');
+  const footer = document.getElementById('cart-footer');
+  const countEl = document.getElementById('cart-count');
+
+  // Remove old items (keep empty msg)
+  Array.from(list.children).forEach(c => { if (c.id !== 'cart-empty-msg') c.remove(); });
+
+  if (cart.length === 0) {
+    empty.style.display = 'flex';
+    footer.style.display = 'none';
+    countEl.classList.add('hidden');
+  } else {
+    empty.style.display = 'none';
+    footer.style.display = 'block';
+    countEl.classList.remove('hidden');
+    countEl.textContent = cart.length;
+    cart.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'cart-item';
+      el.innerHTML =
+        '<div class="ci-icon ' + item.iconClass + '">' + item.icon + '</div>' +
+        '<div class="ci-info"><div class="ci-name">' + item.service + '</div><div class="ci-plan">' + item.plan + '</div></div>' +
+        '<div class="ci-price">' + item.price + '</div>' +
+        '<button class="ci-remove" onclick="removeFromCart(\'' + item.id.replace(/'/g,"\\'") + '\')">✕</button>';
+      list.appendChild(el);
+    });
+    const total = cart.reduce((s, i) => s + i.amount, 0);
+    document.getElementById('cart-total-amt').textContent = '₹' + total;
+  }
+}
+
+// ===== REMOVE =====
+function removeFromCart(id) {
+  cart = cart.filter(i => i.id !== id);
+  renderCart();
+}
+
+// ===== CART TOGGLE =====
+function toggleCart() {
+  document.getElementById('cart-overlay').classList.toggle('open');
+  document.getElementById('cart-drawer').classList.toggle('open');
+}
+
+// ===== CHECKOUT OPEN =====
+function openCheckout() {
+  if (!cart.length) return;
+  toggleCart();
+  // Populate summary
+  const list = document.getElementById('modal-items-list');
+  list.innerHTML = '';
+  cart.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'os-item';
+    row.innerHTML = '<span class="os-name">' + item.icon + ' ' + item.service + ' — ' + item.plan + '</span><span class="os-price">' + item.price + '</span>';
+    list.appendChild(row);
+  });
+  const total = cart.reduce((s,i) => s + i.amount, 0);
+  document.getElementById('modal-total-amt').textContent = '₹' + total;
+  // Reset form view
+  document.getElementById('form-view').style.display = 'block';
+  document.getElementById('success-view').classList.remove('show');
+  selectedPay = '';
+  document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('selected'));
+  document.getElementById('checkout-modal').classList.add('open');
+}
+
+function closeCheckout() {
+  document.getElementById('checkout-modal').classList.remove('open');
+}
+
+// ===== LOAD PRODUCTS FROM ADMIN =====
+function loadProducts() {
+  try {
+    const live = localStorage.getItem('sv_products_live');
+    if (!live) return; // use static HTML if no admin data
+    const data = JSON.parse(live);
+    const grid = document.getElementById('products-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    data.forEach(svc => {
+      const visPlans = svc.plans.filter(p => !p.hidden);
+      const iconClass = 'svc-dyn-' + svc.id;
+      // inject icon style
+      const styleId = 'style-' + svc.id;
+      if (!document.getElementById(styleId)) {
+        const s = document.createElement('style');
+        s.id = styleId;
+        s.textContent = '.' + iconClass + '{' + svc.color + '}';
+        document.head.appendChild(s);
+      }
+      const card = document.createElement('div');
+      card.className = 'p-card reveal';
+      const coming = svc.status === 'coming';
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="svc-icon ${iconClass}">${svc.icon}</div>
+          <div><div class="svc-name">${svc.name}</div><div class="svc-sub">${svc.sub||''}</div></div>
+          ${svc.badge ? `<div class="svc-badge">${svc.badge}</div>` : ''}
+        </div>
+        <div class="plans">
+          ${visPlans.length === 0 ? '<div style="padding:12px;font-size:12px;color:var(--muted);text-align:center">Plans coming soon</div>' :
+            visPlans.map(p => `
+            <div class="plan-row${p.highlight ? '" style="border-color:rgba(0,255,136,0.2);background:rgba(0,255,136,0.03)' : ''}"
+              ${coming ? '' : ''}>
+              <div class="plan-info">
+                <div class="plan-dur">${p.name}${p.highlight ? ' ⭐' : ''}</div>
+                <div class="plan-tag">${p.tag||''}</div>
+              </div>
+              <div class="plan-price-wrap">
+                <div class="p-inr">${p.inr > 0 ? '₹'+p.inr : 'TBA'}</div>
+                ${p.usd ? `<div class="p-usd">${p.usd}</div>` : ''}
+              </div>
+              ${coming || p.inr === 0
+                ? ''
+                : `<button class="add-btn" onclick="addToCart('${svc.name}','${p.name}','₹${p.inr}',${p.inr},'${svc.icon}','${iconClass}')">+</button>`
+              }
+            </div>`).join('')
+          }
+        </div>
+        ${coming ? `<div style="padding:0 18px 18px;font-size:11px;color:var(--muted);text-align:center">DM us to get notified when available!</div>` : ''}
+      `;
+      grid.appendChild(card);
+    });
+    // re-observe new reveals
+    document.querySelectorAll('.reveal:not(.visible)').forEach(el => revObs.observe(el));
+  } catch(e) { console.log('Using static products'); }
+}
+
+// ===== WALLET ADDRESSES =====
+const WALLETS = {
+  'BEP-20 USDT': { label: '🟡 BEP-20 (USDT) — BSC Network', addr: '0x7523299f4a938c4a9572b72c52867c4519515fde' },
+  'Litecoin LTC': { label: '🪙 Litecoin (LTC)', addr: 'LUpJj414cB3PVtYHN92Sbyy8eEPkDaojm6' }
+};
+
+// ===== SELECT PAYMENT =====
+function selectPay(el, method) {
+  selectedPay = method;
+  document.querySelectorAll('.pay-method').forEach(m => m.classList.remove('selected'));
+  el.classList.add('selected');
+  // Show wallet address if crypto
+  const detail = document.getElementById('wallet-detail');
+  if (WALLETS[method]) {
+    document.getElementById('wd-label').textContent = WALLETS[method].label;
+    document.getElementById('wd-addr').textContent = WALLETS[method].addr;
+    detail.classList.add('show');
+  } else {
+    detail.classList.remove('show');
+  }
+}
+
+function copyWallet() {
+  const addr = document.getElementById('wd-addr').textContent;
+  navigator.clipboard.writeText(addr).then(() => showToast('Wallet address copied!'));
+  const btn = document.querySelector('.wd-copy');
+  btn.textContent = '✓ Copied!';
+  setTimeout(() => btn.textContent = '📋 Copy Address', 2000);
+}
+
+function copyAddr(addr, btnId) {
+  navigator.clipboard.writeText(addr).then(() => {
+    showToast('Address copied!');
+    const el = document.getElementById(btnId);
+    el.textContent = '✓';
+    setTimeout(() => el.textContent = '📋', 2000);
+  });
+}
+
+// ===== SUBMIT ORDER =====
+function submitOrder() {
+  const name  = document.getElementById('f-name').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const phone = document.getElementById('f-phone').value.trim();
+  const tg    = document.getElementById('f-tg').value.trim();
+  const notes = document.getElementById('f-notes').value.trim();
+
+  if (!name)  { alert('Please enter your name.'); return; }
+  if (!email || !email.includes('@')) { alert('Please enter a valid email address.'); return; }
+  if (!phone) { alert('Please enter your WhatsApp / phone number.'); return; }
+  if (!selectedPay) { alert('Please select a payment method.'); return; }
+  if (!screenshotBase64) { alert('Please upload your payment screenshot!'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  const lbl = document.getElementById('submit-label');
+  btn.disabled = true;
+  lbl.textContent = 'Sending...';
+
+  const total = cart.reduce((s,i) => s + i.amount, 0);
+  const itemsText = cart.map(i => '• ' + i.service + ' — ' + i.plan + ' (' + i.price + ')').join('\n');
+
+  // WhatsApp message
+  const walletInfo = WALLETS[selectedPay] ? '\n🏦 Send to: ' + WALLETS[selectedPay].addr : '';
+  const waText =
+    '🛒 *New Order — StreamVault*\n\n' +
+    '👤 Name: ' + name + '\n' +
+    '📧 Email: ' + email + '\n' +
+    '📱 WhatsApp: ' + phone + '\n' +
+    (tg ? '✈️ Telegram: ' + tg + '\n' : '') +
+    '\n📋 *Items:*\n' + itemsText +
+    '\n\n💰 *Total: ₹' + total + '*' +
+    '\n💳 *Payment Method: ' + selectedPay + '*' +
+    walletInfo +
+    (notes ? '\n\n📝 Notes: ' + notes : '');
+
+  // Email
+  const mailSubject = 'New Order — ' + name + ' — ₹' + total;
+  const mailBody =
+    'New Order from StreamVault!\n\n' +
+    'Name: ' + name + '\nEmail: ' + email + '\nWhatsApp: ' + phone + '\nTelegram: ' + (tg||'N/A') +
+    '\n\nItems:\n' + itemsText +
+    '\n\nTotal: ₹' + total + '\nPayment: ' + selectedPay +
+    '\n\nNotes: ' + (notes||'None');
+
+  // Update email pill
+  document.getElementById('email-pill').href =
+    'mailto:your@email.com?subject=' + encodeURIComponent(mailSubject) + '&body=' + encodeURIComponent(mailBody);
+
+  // Update success message
+  document.getElementById('success-msg').textContent =
+    'Thanks ' + name + '! Your Order ID is #' + orderId + '. Complete payment via ' + selectedPay + ' and send screenshot to us. After approval, your credentials will be saved in our system.';
+
+  // ===== SAVE ORDER TO STORAGE =====
+  const orderId = 'ORD' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,5).toUpperCase();
+  const orderObj = {
+    id: orderId, ts: Date.now(), status: 'pending',
+    name, email, phone, tg: tg||'', notes: notes||'',
+    payment: selectedPay, total,
+    screenshot: screenshotBase64,
+    items: cart.map(i=>({ service:i.service, plan:i.plan, price:i.price, amount:i.amount, icon:i.icon }))
+  };
+  try {
+    const existing = JSON.parse(localStorage.getItem('sv_orders')||'[]');
+    existing.push(orderObj);
+    localStorage.setItem('sv_orders', JSON.stringify(existing));
+  } catch(e) {}
+
+  // ===== TELEGRAM NOTIFICATION =====
+  const TG_TOKEN = '8650233100:AAHLr12yqviMILI2vRm4I3Eq7rdopwtSXAk';
+  const TG_CHAT  = '7139133548';
+
+  const tgMsg =
+    '🛒 *NEW ORDER — StreamVault*\n' +
+    '━━━━━━━━━━━━━━━━━━━━\n\n' +
+    '🆔 *Order ID:* `' + orderId + '`\n' +
+    '👤 *Name:* ' + name + '\n' +
+    '📧 *Email:* ' + email + '\n' +
+    '📱 *WhatsApp:* ' + phone + '\n' +
+    (tg ? '✈️ *Telegram:* ' + tg + '\n' : '') +
+    '\n📋 *Order:*\n' + itemsText + '\n\n' +
+    '💰 *Total: ₹' + total + '*\n' +
+    '💳 *Payment: ' + selectedPay + '*' +
+    (WALLETS[selectedPay] ? '\n🏦 *Wallet:* `' + WALLETS[selectedPay].addr + '`' : '') +
+    (notes ? '\n\n📝 *Notes:* ' + notes : '') +
+    '\n\n━━━━━━━━━━━━━━━━━━━━\n⚡ Open Admin Panel to approve!';
+
+  fetch('https://api.telegram.org/bot' + TG_TOKEN + '/sendMessage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: TG_CHAT,
+      text: tgMsg,
+      parse_mode: 'Markdown'
+    })
+  }).catch(() => {}); // silent fail — doesn't block the order flow
+
+  // Open WhatsApp
+  setTimeout(() => {
+    window.open('https://wa.me/+639127263121?text=' + encodeURIComponent(waText), '_blank');
+  }, 400);
+
+  // Show success
+  setTimeout(() => {
+    document.getElementById('form-view').style.display = 'none';
+    document.getElementById('success-view').classList.add('show');
+    btn.disabled = false;
+    lbl.textContent = 'Place Order';
+    cart = [];
+    screenshotBase64 = '';
+    renderCart();
+  }, 900);
+}
+
+function closeDone() {
+  closeCheckout();
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== SCROLL REVEAL =====
+const revEls = document.querySelectorAll('.reveal');
+const revObs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 80);
+      revObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1 });
+revEls.forEach(el => revObs.observe(el));
+
+// Load dynamic products from admin panel
+loadProducts();
+</script>
+</body>
+</html>
