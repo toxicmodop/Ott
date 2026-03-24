@@ -825,37 +825,6 @@ function submitOrder() {
   const total = cart.reduce((s,i) => s + i.amount, 0);
   const itemsText = cart.map(i => '• ' + i.service + ' — ' + i.plan + ' (' + i.price + ')').join('\n');
 
-  // WhatsApp message
-  const walletInfo = WALLETS[selectedPay] ? '\n🏦 Send to: ' + WALLETS[selectedPay].addr : '';
-  const waText =
-    '🛒 *New Order — StreamVault*\n\n' +
-    '👤 Name: ' + name + '\n' +
-    '📧 Email: ' + email + '\n' +
-    '📱 WhatsApp: ' + phone + '\n' +
-    (tg ? '✈️ Telegram: ' + tg + '\n' : '') +
-    '\n📋 *Items:*\n' + itemsText +
-    '\n\n💰 *Total: ₹' + total + '*' +
-    '\n💳 *Payment Method: ' + selectedPay + '*' +
-    walletInfo +
-    (notes ? '\n\n📝 Notes: ' + notes : '');
-
-  // Email
-  const mailSubject = 'New Order — ' + name + ' — ₹' + total;
-  const mailBody =
-    'New Order from StreamVault!\n\n' +
-    'Name: ' + name + '\nEmail: ' + email + '\nWhatsApp: ' + phone + '\nTelegram: ' + (tg||'N/A') +
-    '\n\nItems:\n' + itemsText +
-    '\n\nTotal: ₹' + total + '\nPayment: ' + selectedPay +
-    '\n\nNotes: ' + (notes||'None');
-
-  // Update email pill
-  document.getElementById('email-pill').href =
-    'mailto:your@email.com?subject=' + encodeURIComponent(mailSubject) + '&body=' + encodeURIComponent(mailBody);
-
-  // Update success message
-  document.getElementById('success-msg').textContent =
-    'Thanks ' + name + '! Your Order ID is #' + orderId + '. Complete payment via ' + selectedPay + ' and send screenshot to us. After approval, your credentials will be saved in our system.';
-
   // ===== SAVE ORDER TO STORAGE =====
   const orderId = 'ORD' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,5).toUpperCase();
   const orderObj = {
@@ -871,39 +840,9 @@ function submitOrder() {
     localStorage.setItem('sv_orders', JSON.stringify(existing));
   } catch(e) {}
 
-  // ===== TELEGRAM NOTIFICATION =====
-  const TG_TOKEN = '8650233100:AAHLr12yqviMILI2vRm4I3Eq7rdopwtSXAk';
-  const TG_CHAT  = '7139133548';
-
-  const tgMsg =
-    '🛒 *NEW ORDER — StreamVault*\n' +
-    '━━━━━━━━━━━━━━━━━━━━\n\n' +
-    '🆔 *Order ID:* `' + orderId + '`\n' +
-    '👤 *Name:* ' + name + '\n' +
-    '📧 *Email:* ' + email + '\n' +
-    '📱 *WhatsApp:* ' + phone + '\n' +
-    (tg ? '✈️ *Telegram:* ' + tg + '\n' : '') +
-    '\n📋 *Order:*\n' + itemsText + '\n\n' +
-    '💰 *Total: ₹' + total + '*\n' +
-    '💳 *Payment: ' + selectedPay + '*' +
-    (WALLETS[selectedPay] ? '\n🏦 *Wallet:* `' + WALLETS[selectedPay].addr + '`' : '') +
-    (notes ? '\n\n📝 *Notes:* ' + notes : '') +
-    '\n\n━━━━━━━━━━━━━━━━━━━━\n⚡ Open Admin Panel to approve!';
-
-  fetch('https://api.telegram.org/bot' + TG_TOKEN + '/sendMessage', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: TG_CHAT,
-      text: tgMsg,
-      parse_mode: 'Markdown'
-    })
-  }).catch(() => {}); // silent fail — doesn't block the order flow
-
-  // Open WhatsApp
-  setTimeout(() => {
-    window.open('https://wa.me/+639127263121?text=' + encodeURIComponent(waText), '_blank');
-  }, 400);
+  // Update success message
+  document.getElementById('success-msg').textContent =
+    'Thanks ' + name + '! Your Order ID is #' + orderId + '. Complete payment via ' + selectedPay + ' and send screenshot to us on WhatsApp or Telegram. We will approve and deliver credentials shortly!';
 
   // Show success
   setTimeout(() => {
@@ -914,7 +853,7 @@ function submitOrder() {
     cart = [];
     screenshotBase64 = '';
     renderCart();
-  }, 900);
+  }, 600);
 }
 
 function closeDone() {
